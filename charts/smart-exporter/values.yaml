@@ -14,6 +14,7 @@ tolerations:
   - operator: Exists # run on every node, including control plane
 affinity: {}
 
+# Extra pod annotations; keys here override the chart defaults (prometheus.io/*, metrics.dynatrace.com/*).
 podAnnotations: {}
 
 # Annotate pods for Dynatrace's annotation-based Prometheus scraping (ActiveGate,

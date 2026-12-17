@@ -11,15 +11,16 @@ spec:
   template:
     metadata:
       labels: *labels
+      {{- $port := toString .Values.port }}
+      {{- $defaults := dict "prometheus.io/scrape" "true" "prometheus.io/port" $port }}
+      {{- if .Values.dynatrace.scrape }}
+      {{- $_ := merge $defaults (dict "metrics.dynatrace.com/scrape" "true" "metrics.dynatrace.com/port" $port "metrics.dynatrace.com/path" "/metrics") }}
+      {{- end }}
+      {{- /* podAnnotations win over the defaults above */}}
       annotations:
-        prometheus.io/scrape: "true"
-        prometheus.io/port: "{{ .Values.port }}"
-        {{- if .Values.dynatrace.scrape }}
-        metrics.dynatrace.com/scrape: "true"
-        metrics.dynatrace.com/port: "{{ .Values.port }}"
-        metrics.dynatrace.com/path: /metrics
+        {{- range $k, $v := mergeOverwrite $defaults .Values.podAnnotations }}
+        {{ $k }}: {{ toString $v | quote }}
         {{- end }}
-        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
     spec:
       containers:
         - name: smart-exporter
