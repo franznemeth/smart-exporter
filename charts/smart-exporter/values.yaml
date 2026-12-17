@@ -1,0 +1,23 @@
+image:
+  repository: ghcr.io/franznemeth/smart-exporter
+  tag: "" # defaults to chart appVersion
+  pullPolicy: IfNotPresent
+
+port: 9633
+
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 64Mi}
+
+nodeSelector: {}
+tolerations:
+  - operator: Exists # run on every node, including control plane
+affinity: {}
+
+podAnnotations: {}
+
+# Requires prometheus-operator CRDs
+podMonitor:
+  enabled: false
+  interval: 60s
+  labels: {}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: smart-exporter
+description: Prometheus exporter for S.M.A.R.T. disk metrics, deployed as a DaemonSet
+type: application
+version: 0.0.0 # set from git tag on release
+appVersion: "0.0.0"
