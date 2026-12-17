@@ -17,6 +17,10 @@ import (
 
 var smartctl = flag.String("smartctl", "smartctl", "path to smartctl binary")
 
+// standbyExit is the exit status we ask smartctl for when a disk sleeps. The default (2) collides
+// with "device open failed"; 255 can't occur otherwise (bit 0 = usage error always exits alone).
+const standbyExit = 255
+
 type device struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
@@ -69,6 +73,7 @@ var (
 	tempDesc     = desc("device_temperature_celsius", "Current device temperature.")
 	pohDesc      = desc("device_power_on_hours", "Power-on hours.")
 	pccDesc      = desc("device_power_cycles", "Power cycle count.")
+	standbyDesc  = desc("device_standby", "1 if the disk was asleep and skipped to avoid spinning it up; other metrics are absent then.")
 	exitDesc     = desc("device_smartctl_exit_status", "smartctl exit status bitmask (see man smartctl).")
 	attrValDesc  = desc("ata_attribute_value", "ATA SMART attribute normalized value.", "id", "name")
 	attrWrstDesc = desc("ata_attribute_worst", "ATA SMART attribute worst normalized value.", "id", "name")
@@ -92,7 +97,8 @@ func (collector) Collect(ch chan<- prometheus.Metric) {
 	}
 	for _, d := range scan.Devices {
 		// smartctl exits non-zero for many non-fatal conditions, so judge by the JSON, not the exit code.
-		out, _ := exec.Command(*smartctl, "--json", "--xall", "-d", d.Type, d.Name).Output()
+		// -n standby: don't spin up sleeping ATA/SCSI disks; exit with standbyExit instead (NVMe ignores -n).
+		out, _ := exec.Command(*smartctl, "--json", "--xall", "-n", "standby,"+strconv.Itoa(standbyExit), "-d", d.Type, d.Name).Output()
 		collectDevice(ch, d.Name, out)
 	}
 }
@@ -111,6 +117,12 @@ func b2f(b bool) float64 {
 func collectDevice(ch chan<- prometheus.Metric, dev string, out []byte) {
 	var s smartData
 	err := json.Unmarshal(out, &s)
+	standby := err == nil && s.Smartctl.ExitStatus == standbyExit
+	gauge(ch, standbyDesc, b2f(standby), dev)
+	if standby {
+		gauge(ch, upDesc, 1, dev)
+		return
+	}
 	// exit status bits 0/1: command line error or device open failed -> no usable data.
 	ok := err == nil && s.Smartctl.ExitStatus&0b11 == 0
 	gauge(ch, upDesc, b2f(ok), dev)

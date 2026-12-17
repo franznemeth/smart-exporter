@@ -49,13 +49,25 @@ smart_device_up{device="/dev/nvme0"} 1
 `, "smart_nvme_percentage_used", "smart_device_up")
 }
 
+func TestStandby(t *testing.T) {
+	c := fixed{"/dev/sdc", `{"smartctl":{"exit_status":255},"power_mode":{"name":"STANDBY"}}`}
+	check(t, c, `
+# HELP smart_device_standby 1 if the disk was asleep and skipped to avoid spinning it up; other metrics are absent then.
+# TYPE smart_device_standby gauge
+smart_device_standby{device="/dev/sdc"} 1
+# HELP smart_device_up 1 if smartctl could read the device.
+# TYPE smart_device_up gauge
+smart_device_up{device="/dev/sdc"} 1
+`)
+}
+
 func TestUnreadable(t *testing.T) {
 	check(t, fixed{"/dev/sdb", `{"smartctl":{"exit_status":2}}`}, `
 # HELP smart_device_up 1 if smartctl could read the device.
 # TYPE smart_device_up gauge
 smart_device_up{device="/dev/sdb"} 0
 `, "smart_device_up")
-	if n := testutil.CollectAndCount(fixed{"/dev/sdb", `garbage`}); n != 1 {
-		t.Errorf("garbage output: want only device_up, got %d metrics", n)
+	if n := testutil.CollectAndCount(fixed{"/dev/sdb", `garbage`}); n != 2 {
+		t.Errorf("garbage output: want only device_up and device_standby, got %d metrics", n)
 	}
 }

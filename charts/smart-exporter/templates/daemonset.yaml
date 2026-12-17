@@ -14,6 +14,11 @@ spec:
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "{{ .Values.port }}"
+        {{- if .Values.dynatrace.scrape }}
+        metrics.dynatrace.com/scrape: "true"
+        metrics.dynatrace.com/port: "{{ .Values.port }}"
+        metrics.dynatrace.com/path: /metrics
+        {{- end }}
         {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
     spec:
       containers:

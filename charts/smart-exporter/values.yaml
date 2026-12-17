@@ -16,6 +16,11 @@ affinity: {}
 
 podAnnotations: {}
 
+# Annotate pods for Dynatrace's annotation-based Prometheus scraping (ActiveGate,
+# "Monitor annotated Prometheus exporters" must be on). Scrapes pods directly, no Service needed.
+dynatrace:
+  scrape: false
+
 # Requires prometheus-operator CRDs
 podMonitor:
   enabled: false
