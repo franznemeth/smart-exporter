@@ -39,5 +39,5 @@ Prometheus monitoring (experimental), use `podMonitor.enabled=true` and add the 
 
 ## Release
 
-Push a tag `vX.Y.Z`. CI tests, then builds and pushes the multi-arch image `ghcr.io/franznemeth/smart-exporter:X.Y.Z`,
+Push a tag `vX.Y.Z`. CI tests, then builds and pushes the multi-arch (amd64, arm64, arm/v7) image `ghcr.io/franznemeth/smart-exporter:X.Y.Z`,
 pushes the Helm chart to `oci://ghcr.io/franznemeth/charts/smart-exporter` as version `X.Y.Z`, and creates a GitHub release.
